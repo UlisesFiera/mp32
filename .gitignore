@@ -1,6 +1,8 @@
 ## General
 .DS_Store
-.vscodef
+.vscode/
+mp32/frontend/.vscode
+.venv/
 
 ## Python
 # Byte-compiled / optimized / DLL files
