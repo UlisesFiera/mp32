@@ -30,6 +30,10 @@ $(VENV_STAMP): $(VENV)/pyvenv.cfg $(REQ_FILE)
 	$(VENV_PY) -m pip install -r $(REQ_FILE)
 	touch $(VENV_STAMP)
 
+.PHONY: all run dev-fw dev-fw-shell clean-fw-containers build-fw-image \
+			runf runfapi runb migrate logs \
+			clean-venv clean fclean
+
 all: run
 
 run: migrate
@@ -89,7 +93,3 @@ clean:
 fclean:
 	@docker compose down -v
 	@rm -rf $(VENV)
-
-.PHONY: all run dev-fw dev-fw-shell clean-fw-containers build-fw-image \
-			runf runfapi runb migrate logs \
-			clean-venv fclean
