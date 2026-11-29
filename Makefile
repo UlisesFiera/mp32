@@ -71,7 +71,7 @@ migrate:
 	docker compose exec -T postgres sh /migrations/migration.sh
 
 logs:
-	@echo "Frontend, Backend and PostgreSQL logs..."
+	@echo "Frontend, Backend, PostgreSQL and Nginx logs..."
 	docker compose logs
 
 clean-venv:
@@ -82,6 +82,9 @@ clean-fw-containers:
 	
 clean-idf:
 	@cd /project/bt_spp_acceptor && idf.py fullclean
+  
+clean:
+  @docker compose down
 
 fclean:
 	@docker compose down -v
