@@ -81,6 +81,9 @@ clean-venv:
 	rm -rf $(VENV)
 
 # ─── Clean ────────────────────────────────────────────────────────────────────
+clean:
+	@docker compose down
+
 fclean:
 	@docker compose down -v
 	@rm -rf $(VENV)
