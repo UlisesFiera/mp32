@@ -37,6 +37,21 @@ static long data_num = 0;
 static const esp_spp_sec_t sec_mask = ESP_SPP_SEC_AUTHENTICATE;
 static const esp_spp_role_t role_slave = ESP_SPP_ROLE_SLAVE;
 
+/* ESP_SPP_DATA_IND_EVT is the FD where we receive the client's data */
+static void prompt(void)
+{
+    static int  stage = 1;
+    uint8_t     prompt[];
+
+    if (stage == 1)
+        prompt = "SSID?\r\n";
+    else if (stage == 2)
+        prompt = "Pass?\r\n";
+    else if (stage == 3)
+        prompt = "Connected\r\n";
+    esp_spp_write(param->srv_open.handle, sizeof(prompt) - 1, prompt);
+}
+
 static char *bda2str(uint8_t * bda, char *str, size_t size)
 {
     if (bda == NULL || str == NULL || size < 18) {
@@ -128,6 +143,8 @@ static void esp_spp_cb(esp_spp_cb_event_t event, esp_spp_cb_param_t *param)
         ESP_LOGI(SPP_TAG, "ESP_SPP_SRV_OPEN_EVT status:%d handle:%"PRIu32", rem_bda:[%s]", param->srv_open.status,
                  param->srv_open.handle, bda2str(param->srv_open.rem_bda, bda_str, sizeof(bda_str)));
         gettimeofday(&time_old, NULL);
+        if (param->srv_open.status == ESP_SPP_SUCCESS)
+            prompt()
         break;
     case ESP_SPP_SRV_STOP_EVT:
         ESP_LOGI(SPP_TAG, "ESP_SPP_SRV_STOP_EVT");
