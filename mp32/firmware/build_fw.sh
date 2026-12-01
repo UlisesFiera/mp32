@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR=/project/bt_spp_acceptor
+PROJECT_DIR=/project/usb
 
 cd "$PROJECT_DIR"
 

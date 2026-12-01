@@ -43,3 +43,11 @@ NVS means Non-Volatile Storage.
 It's a persistent key-value storage system used by ESP-IDF components, including Bluetooth functionality.
 
 It allows information to survive power cycles.
+
+***USB Serial Communication (UART)**
+The protocol we use to send data over USB to the SD card.
+
+Connect the ESP32 to your computer through USB.
+Your computer sends data through the serial port.
+The ESP32 receives the incoming bytes.
+Your ESP32 writes those bytes to the SD card using the SD card driver.
