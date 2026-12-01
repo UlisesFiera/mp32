@@ -88,7 +88,7 @@ clean-idf:
 	@cd /project/bt_spp_acceptor && idf.py fullclean
   
 clean:
-  @docker compose down
+	@docker compose down
 
 fclean:
 	@docker compose down -v
