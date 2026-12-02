@@ -14,5 +14,6 @@
 # include <stdbool.h>
 # include "driver/gpio.h"
 # include "esp_log.h"
+# include <dirent.h>
 
 #endif
