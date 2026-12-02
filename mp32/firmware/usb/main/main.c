@@ -11,9 +11,9 @@ int	mount_card(void)
 	esp_vfs_fat_sdmmc_mount_config_t	mount_config;
 	sdmmc_card_t						*card;
 
-	host = SDSPI_HOST_DEFAULT()
+	host = (sdmmc_host_t) SDSPI_HOST_DEFAULT();
 	host.max_freq_khz = 4000;
-	bus_cfg = {
+	bus_cfg = (spi_bus_config_t) {
 		.mosi_io_num = 23,
 		.miso_io_num = 19,
 		.sclk_io_num = 18,
@@ -21,10 +21,10 @@ int	mount_card(void)
 		.quadhd_io_num = -1,
 	};
 	ESP_ERROR_CHECK(spi_bus_initialize(host.slot, &bus_cfg, SDSPI_DEFAULT_DMA));
-	slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
+	slot_config = (sdspi_device_config_t) SDSPI_DEVICE_CONFIG_DEFAULT();
 	slot_config.gpio_cs = 5;
 	slot_config.host_id = host.slot;
-	mount_config = {
+	mount_config = (esp_vfs_fat_sdmmc_mount_config_t){
 		.format_if_mount_failed = false,
 		.max_files = 5,
 		.allocation_unit_size = 16 * 1024};
