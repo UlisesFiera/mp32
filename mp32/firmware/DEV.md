@@ -51,3 +51,6 @@ Connect the ESP32 to your computer through USB.
 Your computer sends data through the serial port.
 The ESP32 receives the incoming bytes.
 Your ESP32 writes those bytes to the SD card using the SD card driver.
+
+**Info on our SD Module and SD inner functionings**
+https://www.electronicwings.com/esp32/microsd-card-interfacing-with-esp32
