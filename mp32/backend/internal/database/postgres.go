@@ -1,4 +1,4 @@
-package main
+package database
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func newDB(dsn string) (*pgxpool.Pool, error) {
+func NewDB(dsn string) (*pgxpool.Pool, error) {
 	if dsn == "" {
 		return nil, fmt.Errorf("DATABASE_URL is empty")
 	}

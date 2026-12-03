@@ -10,4 +10,4 @@ COPY		. .
 
 EXPOSE 		8080
 
-CMD [ "sh", "-c", "go run cmd/*.go" ]
+CMD [ "sh", "-c", "go run cmd/api/*.go" ]
