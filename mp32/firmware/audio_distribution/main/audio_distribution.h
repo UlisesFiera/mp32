@@ -22,4 +22,12 @@
 #include "driver/sdspi_host.h"
 #include "driver/spi_common.h"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
+#include "esp_timer.h"
+#include "driver/gpio.h"
+#include "sdcard_list.h"
+#include "sdcard_scan.h"
+
 #endif

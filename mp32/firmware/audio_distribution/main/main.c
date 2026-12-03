@@ -26,6 +26,29 @@
 #define SD_PIN_SCLK             18
 #define SD_SPI_HOST             SPI3_HOST          /* VSPI */
 
+/* ---- Playback control ---- */
+
+/* Button: GPIO32, active-low (pressed = grounded), internal pull-up */
+#define BTN_GPIO            GPIO_NUM_32
+#define BTN_POLL_MS         10
+#define CLICK_WINDOW_MS     350
+#define LONG_PRESS_MS       2000
+
+/* Pipeline handles moved to file scope so the control functions and the 
+button task can reach them. */
+static audio_pipeline_handle_t pipeline;
+static audio_element_handle_t fatfs_stream_reader;
+static audio_element_handle_t mp3_decoder;
+static audio_element_handle_t bt_stream_writer;
+
+/* SD card playlist */
+static playlist_operator_handle_t sdcard_list_handle = NULL;
+
+/* Protects track switching (button task vs. auto-advance in the main loop) */
+static SemaphoreHandle_t track_mutex = NULL;
+
+
+
 typedef uint8_t esp_peer_bdname_t[ESP_BT_GAP_MAX_BDNAME_LEN + 1];
 
 static const char *TAG = "MP32_A2DP_SOURCE";
@@ -163,6 +186,11 @@ static void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *pa
     }
 }
 
+/*
+	///////////////////////////////////////////////////
+	// ULISES'S CODE SHOULD DO SOMETHING SIMILAR TO: //
+	///////////////////////////////////////////////////
+
 static sdmmc_card_t *sd_card = NULL;
 
 static esp_err_t mount_sdcard(void)
@@ -177,7 +205,7 @@ static esp_err_t mount_sdcard(void)
 
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
     host.slot = SD_SPI_HOST;
-    host.max_freq_khz = 4000; /* conservative for jumper-wire wiring */
+    host.max_freq_khz = 4000; // conservative for jumper-wire wiring
 
     spi_bus_config_t bus_cfg = {
         .mosi_io_num = SD_PIN_MOSI,
@@ -206,12 +234,150 @@ static esp_err_t mount_sdcard(void)
     ESP_LOGI(TAG, "SD card mounted at %s", SD_MOUNT_POINT);
     return ESP_OK;
 }
+*/
+
+// Check if it's a .mp3 and adds it into a list of playable files
+static void sdcard_url_save_cb(void *user_data, char *url)
+{
+    playlist_operator_handle_t handle = (playlist_operator_handle_t)user_data;
+    esp_err_t ret = sdcard_list_save(handle, url);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to save URL to playlist: %s", url);
+    }
+}
+
+/* Start (or restart) the current track from the beginning. 
+Caller must hold track_mutex. */
+static void player_start_current(void)
+{
+    char *url = NULL;
+    if (sdcard_list_current(sdcard_list_handle, &url) == ESP_OK && url != NULL) {
+        audio_element_set_uri(fatfs_stream_reader, url);
+    }
+    audio_pipeline_reset_ringbuffer(pipeline);
+    audio_pipeline_reset_elements(pipeline);
+    audio_pipeline_run(pipeline);
+}
+
+/* Switch to another track. step = +1 (next) or -1 (previous). */
+static void player_switch_track(int step)
+{
+    char *url = NULL;
+    esp_err_t ret = (step >= 0)
+        ? sdcard_list_next(sdcard_list_handle, 1, &url)
+        : sdcard_list_prev(sdcard_list_handle, 1, &url);
+    if (ret != ESP_OK || url == NULL) {
+        ESP_LOGW(TAG, "No track to switch to");
+        return;
+    }
+
+    xSemaphoreTake(track_mutex, portMAX_DELAY);
+    ESP_LOGI(TAG, "Switching track: %s", url);
+    audio_pipeline_stop(pipeline);
+    audio_pipeline_wait_for_stop(pipeline);
+    audio_pipeline_terminate(pipeline);
+    audio_element_set_uri(fatfs_stream_reader, url);
+    audio_pipeline_reset_ringbuffer(pipeline);
+    audio_pipeline_reset_elements(pipeline);
+    audio_pipeline_run(pipeline);
+    xSemaphoreGive(track_mutex);
+}
+
+/* Toggle play/pause. Starts the current track if the pipeline is stopped. */
+static void player_toggle_play_pause(void)
+{
+    audio_element_state_t st = audio_element_get_state(bt_stream_writer);
+
+    xSemaphoreTake(track_mutex, portMAX_DELAY);
+    switch (st) {
+        case AEL_STATE_RUNNING:
+            ESP_LOGI(TAG, "Pause");
+            audio_pipeline_pause(pipeline);
+            break;
+        case AEL_STATE_PAUSED:
+            ESP_LOGI(TAG, "Resume");
+            audio_pipeline_resume(pipeline);
+            break;
+        default: /* INIT / FINISHED / stopped */
+            ESP_LOGI(TAG, "Play");
+            player_start_current();
+            break;
+    }
+    xSemaphoreGive(track_mutex);
+}
+
+/* Stop playback. */
+static void player_stop(void)
+{
+    xSemaphoreTake(track_mutex, portMAX_DELAY);
+    ESP_LOGI(TAG, "Stop");
+    audio_pipeline_stop(pipeline);
+    audio_pipeline_wait_for_stop(pipeline);
+    audio_pipeline_terminate(pipeline);
+    xSemaphoreGive(track_mutex);
+}
+
+/* Button task: polls GPIO32 and detects gestures.
+ *   1 click  -> toggle play/pause
+ *   2 clicks -> next track
+ *   3 clicks -> previous track
+ *   hold 2s  -> stop
+ */
+static void button_task(void *arg)
+{
+    gpio_set_direction(BTN_GPIO, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(BTN_GPIO, GPIO_PULLUP_ONLY);
+
+    uint32_t click_count = 0;
+    int64_t press_start_ms = 0;
+    int64_t last_release_ms = 0;
+    bool long_fired = false;
+    int prev_level = 1;  /* released (pull-up) */
+
+    while (1) {
+        int level = gpio_get_level(BTN_GPIO);
+        int64_t now_ms = esp_timer_get_time() / 1000;
+
+        if (level == 0 && prev_level == 1) {
+            /* Press edge: start measuring hold time. */
+            press_start_ms = now_ms;
+            long_fired = false;
+        } else if (level == 0 && !long_fired
+                   && (now_ms - press_start_ms) >= LONG_PRESS_MS) {
+            /* Still held after LONG_PRESS_MS -> fire stop once. */
+            long_fired = true;
+            ESP_LOGI(TAG, "[button] long press -> stop");
+            player_stop();
+            click_count = 0;
+        } else if (level == 1 && prev_level == 0) {
+            /* Release edge: count this click (unless it was a long press). */
+            if (!long_fired) {
+                click_count++;
+                last_release_ms = now_ms;
+            }
+        } else if (level == 1 && click_count > 0
+                   && (now_ms - last_release_ms) >= CLICK_WINDOW_MS) {
+            /* No more clicks within the window -> dispatch the gesture. */
+            if (click_count == 1) {
+                ESP_LOGI(TAG, "[button] single click -> play/pause");
+                player_toggle_play_pause();
+            } else if (click_count == 2) {
+                ESP_LOGI(TAG, "[button] double click -> next");
+                player_switch_track(+1);
+            } else {
+                ESP_LOGI(TAG, "[button] triple click -> previous");
+                player_switch_track(-1);
+            }
+            click_count = 0;
+        }
+
+        prev_level = level;
+        vTaskDelay(pdMS_TO_TICKS(BTN_POLL_MS));
+    }
+}
 
 void app_main(void)
 {
-    audio_pipeline_handle_t pipeline;
-    audio_element_handle_t fatfs_stream_reader, bt_stream_writer, mp3_decoder;
-
     esp_log_level_set("*", ESP_LOG_WARN);
     esp_log_level_set(TAG, ESP_LOG_INFO);
 
@@ -222,11 +388,19 @@ void app_main(void)
         err = nvs_flash_init();
     }
 
-	/////////////////////////////
-	// INTEGRATE ULISES'S CODE //
-	/////////////////////////////
+	//////////////////////////////////
+	// INTEGRATE ULISES'S CODE HERE //
+	//////////////////////////////////
     ESP_LOGI(TAG, "[ 1 ] Mount sdcard");
     ESP_ERROR_CHECK(mount_sdcard());
+
+	ESP_LOGI(TAG, "[1.1] Create mutex for track switching");
+    track_mutex = xSemaphoreCreateMutex();
+
+    ESP_LOGI(TAG, "[1.2] Create SD card playlist and scan for mp3 files");
+    sdcard_list_create(&sdcard_list_handle);
+    sdcard_scan(sdcard_url_save_cb, SD_MOUNT_POINT, 0, (const char *[]){"mp3"}, 1, sdcard_list_handle);
+    sdcard_list_show(sdcard_list_handle);
 
     ESP_LOGI(TAG, "[ 2 ] Initialize peripherals (Bluetooth)");
     esp_periph_config_t periph_cfg = DEFAULT_ESP_PERIPH_SET_CONFIG();
@@ -302,7 +476,11 @@ void app_main(void)
 
     ESP_LOGI(TAG, "[3.6] Set up uri (file as fatfs_stream, mp3 as mp3 decoder)");
 	// It tells which file .mp3 to open and read from it:
-    audio_element_set_uri(fatfs_stream_reader, CONFIG_MP3_FILE_URI);
+    char *first_url = NULL;
+    sdcard_list_current(sdcard_list_handle, &first_url);
+    if (first_url != NULL) {
+        audio_element_set_uri(fatfs_stream_reader, first_url);
+    }
 
     ESP_LOGI(TAG, "[3.7] Create bt peripheral");
 	// Creates the wrapper that handles the A2DP conexion
@@ -326,6 +504,9 @@ void app_main(void)
 	// Lauch the pipeline but it will not work until connecting a Sink
     audio_pipeline_run(pipeline);
 
+	ESP_LOGI(TAG, "[5.1] Start button task");
+    xTaskCreate(button_task, "button_task", 3 * 1024, NULL, 5, NULL);
+
     ESP_LOGI(TAG, "[ 6 ] Listen for all pipeline events");
 	// Event Loop:
     while (1) {
@@ -346,6 +527,16 @@ void app_main(void)
                      music_info.sample_rates, music_info.bits, music_info.channels);
             continue;
         }
+
+		/* Auto-advance when the current track finishes */
+        if (msg.source_type == AUDIO_ELEMENT_TYPE_ELEMENT
+            && msg.cmd == AEL_MSG_CMD_REPORT_STATUS
+            && audio_element_get_state(fatfs_stream_reader) == AEL_STATE_FINISHED) {
+            ESP_LOGI(TAG, "[ * ] Track finished, advancing to the next");
+            player_switch_track(+1);
+            continue;
+        }
+
         if (msg.source_type == PERIPH_ID_BLUETOOTH
             && msg.source == (void *)bt_periph) {
             if ((msg.cmd == PERIPH_BLUETOOTH_DISCONNECTED) || (msg.cmd == PERIPH_BLUETOOTH_AUDIO_SUSPENDED)) {
@@ -365,6 +556,8 @@ void app_main(void)
     audio_pipeline_remove_listener(pipeline);
 
     /* Stop all periph before removing the listener */
+	sdcard_list_destroy(sdcard_list_handle);
+    vSemaphoreDelete(track_mutex);
     esp_periph_set_stop_all(set);
     audio_event_iface_remove_listener(esp_periph_set_get_event_iface(set), evt);
 
