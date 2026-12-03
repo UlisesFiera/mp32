@@ -45,7 +45,7 @@ fw: $(VENV_STAMP)
 	@$(MAKE) clean-fw-containers
 	@echo "[Make] Building firmware Docker image..."
 	@$(MAKE) build-fw-image
-	@echo "[Make] Launching bridge, building, flashing, and starting monitor..."
+	@echo "[Make] Launching bridge, building, flashing..."
 	@$(VENV_PY) $(BRIDGE_PY) $(FW_DOCKER_RUN) bash /project/build_fw.sh
 
 fw-shell: $(VENV_STAMP)

@@ -15,5 +15,8 @@
 # include "driver/gpio.h"
 # include "esp_log.h"
 # include <dirent.h>
+# include "esp_heap_caps.h"
+# include <string.h>
+# include <errno.h>
 
 #endif
