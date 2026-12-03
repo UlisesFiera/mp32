@@ -2,7 +2,7 @@ menu "MP32 A2DP Source Configuration"
 
 config BT_REMOTE_NAME
     string "BT remote device (sink) name"
-    default "MP32"
+    default "Sink_Device"
     help
         Bluetooth Classic device name of the A2DP sink the ESP32 will
         discover and connect to.
