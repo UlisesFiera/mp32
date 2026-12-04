@@ -19,4 +19,16 @@
 # include <string.h>
 # include <errno.h>
 
+extern const char *TAG;
+extern const char *SD_PATH;
+
+int receive_file(const char *dest, size_t file_size);
+int list_files(void);
+int rm_files(void);
+
+int test_card(void);
+int mount_card(void);
+void log_capacity();
+
+
 #endif
