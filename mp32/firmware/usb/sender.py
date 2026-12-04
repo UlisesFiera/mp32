@@ -12,22 +12,25 @@ def read_response(ser):
     while True:
         line = ser.readline()
         if not line:
-            raise TimeoutError("Timed out waiting for ESP32 READY/REJECT/DONE response")
+            raise TimeoutError("Timed out waiting for ESP32 response")
         response = ANSI_ESCAPE.sub(b"", line).decode("utf-8", errors="replace").strip()
-        if response in ("READY", "REJECT", "DONE", "WRITE"):
-            return response
+        return response
 
 def send():
     with serial.Serial(PORT, 115200, timeout=2) as ser:
         cmd = input("Action: ")
         ser.write((cmd + "\n").encode("utf-8"))
         response = read_response(ser)
+        print(f"Response detected: {response}")
         if response == "REJECT":
             print("ESP32 rejected the file. Skipping.")
             return 
         if response == "DONE":
             print("Task completed.")
             return
+        if response == "LOG":
+            response = read_response(ser)
+            print(response)
         if response == "WRITE":
             path = input("File path: ")
             if not os.path.isfile(path):
@@ -50,6 +53,13 @@ def send():
                 print("File size:", file_size)
                 print("File transmission completed")
 
+def connect():
+    with serial.Serial(PORT, 115200, timeout=2) as ser:
+        ser.write(("CONNECT\n").encode("utf-8"))
+        response = read_response(ser)
+        print(f"Response detected: {response}")
+        if response == "ACCEPT\n":
+            send()
 
 if __name__ == "__main__":
-    send()
+    connect()
