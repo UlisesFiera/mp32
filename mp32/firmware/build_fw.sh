@@ -14,5 +14,5 @@ python -m esptool --chip esp32 -p "$ESPPORT" -b 460800 \
     --before default-reset --after hard-reset write-flash @flash_args
 
 echo "Starting firmware monitor..."
-cd "$PROJECT_DIR"
-idf.py -p "$ESPPORT" monitor
+cd "/project"
+python3 monitor.py
