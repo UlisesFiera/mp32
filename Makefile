@@ -50,7 +50,7 @@ fw-shell: $(VENV_STAMP)
 	$(VENV_PY) $(BRIDGE_PY) $(FW_DOCKER_RUN) bash
 
 build-fw-image:
-	@docker build --pull -t $(FW_IMAGE) -f $(FW_DOCKERFILE) $(FW_CONTEXT)
+	@docker build -t $(FW_IMAGE) -f $(FW_DOCKERFILE) $(FW_CONTEXT)
 
 runf:
 	@echo "Running frontend..."
