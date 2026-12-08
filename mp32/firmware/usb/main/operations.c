@@ -1,6 +1,6 @@
 #include "usb.h"
 
-int receive_file(const char *dest, size_t file_size)
+int receive_file(const char *dest, size_t file_size, char *message)
 {
 	FILE	*file;
 	uint8_t	buffer[1024];
@@ -8,70 +8,88 @@ int receive_file(const char *dest, size_t file_size)
 	size_t 	received = 0;
 	size_t 	written = 0;
 	size_t 	to_read = 0;
+	size_t	chunk_received = 0;
 	int 	len = 0;
 
 	file = fopen(dest, "wb");
 	if (file == NULL)
 	{
-		ESP_LOGE(TAG, "Cannot create file: %s", dest);
+		snprintf(message, MSG_SIZE, "Cannot create file: %s", dest);
 		return (1);
 	}
 	while (remaining > 0)
 	{
 		to_read = (remaining < sizeof(buffer)) ? remaining : sizeof(buffer);
-		len = uart_read_bytes(UART_NUM_0, buffer, to_read, portMAX_DELAY);
-		if (len <= 0)
-			continue;
-		received = (size_t)len;
-		written = fwrite(buffer, 1, received, file);
-		if (written != received)
+		chunk_received = 0;
+		while (chunk_received < to_read)
 		{
-			ESP_LOGE(TAG, "SD card write failed");
+			len = uart_read_bytes(UART_NUM_0, buffer + chunk_received,
+					to_read - chunk_received, portMAX_DELAY);
+			if (len > 0)
+				chunk_received += (size_t)len;
+		}
+		received = chunk_received;
+		written = fwrite(buffer, 1, received, file);
+		if (written != received || fflush(file) != 0)
+		{
+			snprintf(message, MSG_SIZE, "SD card write failed");
 			fclose(file);
 			return (1);
 		}
 		remaining -= received;
-		ESP_LOGI(TAG, "\rWritten: %i, remaining: %i", written, remaining);
+		uart_write_bytes(UART_NUM_0, "ACK\n", 4);
 	}
 	fclose(file);
-	ESP_LOGI(TAG, "File received successfully: %s", dest);
-	ESP_LOGI(TAG, "Bytes written: %zu", file_size);
+	snprintf(message, MSG_SIZE, "File stored successfully");
 	return (0);
 }
 
-char	**list_files(void)
+char **list_files(char *message)
 {
 	DIR             *dir;
 	struct dirent   *entry;
 	char            **list = NULL;
-	char			**temp = NULL;
-	int				count = 0;
+	char            **temp = NULL;
+	int             count = 0;
+	size_t          len;
 
 	dir = opendir(SD_PATH);
 	if (dir == NULL)
 	{
-		ESP_LOGE(TAG, "Cannot open directory: %s", SD_PATH);
+		snprintf(message, MSG_SIZE, "Cannot open directory: %s", SD_PATH);
 		return (NULL);
 	}
-	ESP_LOGI(TAG, "Listing contents inside %s...", SD_PATH);
 	while ((entry = readdir(dir)) != NULL)
 	{
-		count++;
-		temp = realloc(list, sizeof(char *) * count);
+		temp = realloc(list, sizeof(char *) * (count + 1));
 		if (!temp)
 		{
+			for (int i = 0; i < count; i++)
+				free(list[i]);
 			free(list);
+			closedir(dir);
+			snprintf(message, MSG_SIZE, "Malloc error");
 			return (NULL);
 		}
 		list = temp;
-		list[count - 1] = malloc(sizeof(char) * (strlen(entry->d_name) + 2));
-		strcpy(list[count - 1], entry->d_name);
-		list[count - 1][strlen(list[count - 1])] = '\n';
-		list[count - 1][strlen(list[count - 1]) + 1] = '\0';
-		printf("Found: %s\n", entry->d_name);
+		len = strlen(entry->d_name);
+		list[count] = malloc(len + 2);
+		if (!list[count])
+		{
+			for (int i = 0; i < count; i++)
+				free(list[i]);
+			free(list);
+			closedir(dir);
+			snprintf(message, MSG_SIZE, "Malloc error");
+			return (NULL);
+		}
+		memcpy(list[count], entry->d_name, len);
+		list[count][len] = '\0';
+		count++;
+		list[count] = NULL;
 	}
 	closedir(dir);
-	return list;
+	return (list);
 }
 
 int rm_files(void)
