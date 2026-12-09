@@ -1,17 +1,3 @@
-**Flash program's documentation:**
-
-1. esp_log.h — ESP-IDF Logging Library
-
-2. esp_nimble_hci.h — ESP-IDF NimBLE API
-
-3. host/ble_hs.h — Apache NimBLE Host API
-
-4. nimble/nimble_port.h — ESP-IDF NimBLE Port API
-
-5. nimble/nimble_port_freertos.h — ESP-IDF NimBLE FreeRTOS Integration
-
-6. nvs_flash.h — ESP-IDF NVS Flash API
-
 **Bluetooth types:**    
     BLE GATT: Supports bidirectional data exchange with both iOS and macOS through native APIs. No MFi certification required.
 
@@ -54,3 +40,54 @@ Your ESP32 writes those bytes to the SD card using the SD card driver.
 
 **Info on our SD Module and SD inner functionings**
 https://www.electronicwings.com/esp32/microsd-card-interfacing-with-esp32
+
+**Our personalized Web to USB protocol**
+We start by defining our commands:
+
+| Command | Purpose |
+|---|---|
+| `connect` | Establish communication |
+| `list` | Retrieve songs from SD card |
+| `get` | Retrieve metadata |
+| `put` | Writes a file into the SD card |
+| `rm` | Removes a file from the SD card |
+| `rm_all` | Erases all contents from the SD card |
+| `get_status` | Get current device status |
+
+Every message will be a single JSON object followed by a newline right after the bracket.
+That newline indicates the end of the stream.
+
+For `put`, after the JSON request the sender sends the decimal file size and a newline,
+then sends up to 1024 file bytes at a time. The receiver replies `ACK` plus a newline
+after each chunk is written to storage; the sender must wait for each ACK before sending
+the next chunk. The final reply is the normal JSON response.
+
+We have 3 types of messages:
+
+*Request (frontend → ESP32)*
+```json
+{
+  "type": "request",
+  "id": 1,
+  "command": "list"
+}
+```
+
+*Response (ESP32 → frontend)*
+```json
+{
+  "type": "response",
+  "id": 1,
+  "status": "ok",
+  "data": ["song1.mp3", "song2.mp3"]
+}
+```
+
+*Event (ESP32 → frontend)*
+```json
+{
+  "type": "event",
+  "event": "playback_started",
+  "data": "song1.mp3"
+}
+```
