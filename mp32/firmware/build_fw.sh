@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BT_DIR=/project/board/audio_distribution
 MAIN=/project/board
 
 echo "########## FLASHING INIT ##########"

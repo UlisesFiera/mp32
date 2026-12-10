@@ -434,7 +434,7 @@ CONFIG_PARTITION_TABLE_MD5=y
 #
 # MP32 A2DP Source Configuration
 #
-CONFIG_BT_REMOTE_NAME="Sink_Device"
+CONFIG_BT_REMOTE_NAME="Ulises"
 CONFIG_MP3_FILE_URI="/sdcard/test.mp3"
 # end of MP32 A2DP Source Configuration
 

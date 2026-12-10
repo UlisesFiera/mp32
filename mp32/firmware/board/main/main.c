@@ -2,5 +2,6 @@
 
 void    app_main(void)
 {
+    mount_sd_card();
     bluetooth_init();
 }
