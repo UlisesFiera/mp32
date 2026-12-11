@@ -27,7 +27,7 @@ $(VENV_STAMP): $(VENV)/pyvenv.cfg $(REQ_FILE)
 	touch $(VENV_STAMP)
 
 .PHONY: all run dev-fw dev-fw-shell clean-fw-containers build-fw-image \
-			runf runfapi runb migrate rundb seed logs \
+			runf runfapi runb migrate rundb logs \
 			clean-venv clean fclean
 
 all: run
