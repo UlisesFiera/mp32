@@ -15,15 +15,20 @@ curl -k -X POST https://localhost:8443/api/users \
 ```
 
 ## Checking Insdide the DB
-### New Table's Description
+### Checking Inside Postgre
+docker compose exec -it postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+\d "DataBase" -> to check a DB
+\q -> to quit
+
+### Users' Table
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d users"'
 
-### Displaying the Users Database
+### Displaying the Users' Database Content
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X' <<'SQL'
 SELECT id, name, username, email, created_at FROM users;
 SQL
 
-### Displaying the Sessions Database
+### Displaying the Sessions' Database Content
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X' <<'SQL'
 SELECT token, user_id, created_at, expires_at FROM sessions;
 SQL
@@ -39,13 +44,42 @@ curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: applicatio
 curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"email":"nadie@example.com","password":"secret123"}'
 ```
 
-# How to Test if the Cookie Works
+# How to Test if the Cookie Works with Curl
+curl = Client URL <br>
+Is a command-line tool used to transfer data to or from a server over the internet.
+Instead of opening a web browser and clicking around, developers and system administrators use `curl` in a terminal to talk directly to servers and APIs.
+
+• -k (--insecure): Skips SSL/TLS certificate verification (helpful for self-signed certs in local testing, risky in production).
+
+• -s (--silent): Hides the progress meter and error messages so you only get the response (or nothing if an error occurs).
+
+• -v (--verbose): Prints the HTTP response headers along with the response body.<br>
+&emsp; • > = sent to the server <br>
+&emsp; • < = received from the server <br>
+&emsp; • * = connection/status notes from curl itself
+
+• -c (--cookie-jar): Saves cookies received from the server to a file after the request finishes.
+
+• -b (--cookie): Sends cookies from a file (or a raw name=value string) with the request.
+
+• -X (--request): Sets a custom HTTP method like POST, PUT, DELETE, or PATCH instead of GET.
+
+• -H (--header): Adds a custom request header, such as -H "Authorization: Bearer TOKEN" or -H "Content-Type: application/json".
+
+• -d (--data): Sends data in the request body (usually switching the request to POST by default).
+
 ```bash
-curl -k -i https://localhost:8443/api/me
+curl -k -i https://localhost:8443/api/auth
 ```
 ```bash
-curl -k -i -c /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"email":"ada@example.com","password":"secret123"}'
+curl -k -s -i -c /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"username":"tester","password":"test1234"}'
 ```
 ```bash
-curl -k -i -b /tmp/mp32-cookies.txt https://localhost:8443/api/me
+cat /tmp/mp32-cookies.txt
 ```
+```bash
+curl -k -i -b /tmp/mp32-cookies.txt https://localhost:8443/api/auth
+```
+
+# How to Check the Logs from the Backend
+docker compose logs

@@ -36,8 +36,9 @@ func (app *app) mount() http.Handler {
 	router.Get("/db-health", app.dbHealthHandler)
 	router.Post("/users", app.createUserHandler)
 	router.Post("/login", app.loginHandler)
-	router.Get("/me", app.meHandler)
+	router.Get("/auth", app.authHandler)
 	router.Post("/logout", app.logoutHandler)
+	router.Get("/collection", app.collectionHandler)
 	return router
 }
 

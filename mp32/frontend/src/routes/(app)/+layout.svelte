@@ -9,7 +9,7 @@
     let collapsed = $state(false);
 
     onMount(async () => {
-        const res = await fetch('/api/me');
+        const res = await fetch('/api/auth');
         if (res.status !== 200) {
             await goto('/login');
         }
