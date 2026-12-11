@@ -1,4 +1,4 @@
-name: ft_trascendence
+name: ft_transcendence
 services:
   frontend:
     build:
