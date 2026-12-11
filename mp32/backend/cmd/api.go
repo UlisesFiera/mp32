@@ -34,6 +34,10 @@ func (app *app) mount() http.Handler {
 	router.Use(middleware.Timeout(60 * time.Second))
 	router.Get("/health", app.healthHandler)
 	router.Get("/db-health", app.dbHealthHandler)
+	router.Post("/users", app.createUserHandler)
+	router.Post("/login", app.loginHandler)
+	router.Get("/me", app.meHandler)
+	router.Post("/logout", app.logoutHandler)
 	return router
 }
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { fade } from 'svelte/transition';
     import type { LayoutProps } from './$types';
@@ -6,15 +8,29 @@
     let { children }: LayoutProps = $props();
     let collapsed = $state(false);
 
-    const links = [
+    onMount(async () => {
+        const res = await fetch('/api/me');
+        if (res.status !== 200) {
+            await goto('/login');
+        }
+    });
+
+    type NavLink = { label: string; href: string; divBefore?: boolean; logout?: boolean };
+
+    const links: NavLink[] = [
         { label: 'Home', href: '/home' },
         { label: 'Collection', href: '/collection' },
         { label: 'Pair', href: '/pair' },
         { label: 'Explore', href: '/explore' },
         { label: 'Mix', href: '/mix' },
         { label: 'Profile', href: '/profile', divBefore: true},
-        { label: 'log-out', href: '/login'}
+        { label: 'log-out', href: '/login', logout: true}
     ];
+
+    async function handleLogout() {
+        await fetch('/api/logout', { method: 'POST' });
+        await goto('/login');
+    }
 
     const navButtonClass = 'group w-full h-7 justify-start gap-3 bg-transparent p-0';
     const iconClass = 'grid size-7 shrink-0 place-items-center rounded-xs bg-white/20 \
@@ -41,6 +57,12 @@
                 {/if}
                 <a
                     href={link.href}
+                    onclick={(e) => {
+                        if (link.logout) {
+                            e.preventDefault();
+                            handleLogout();
+                        }
+                    }}
                     aria-label={link.label}
                     aria-current={page.url.pathname === link.href ? 'page' : undefined}
                     title={collapsed ? link.label : undefined}
