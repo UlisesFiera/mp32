@@ -9,7 +9,7 @@
     let collapsed = $state(false);
 
     onMount(async () => {
-        const res = await fetch('/api/me');
+        const res = await fetch('/api/auth');
         if (res.status !== 200) {
             await goto('/login');
         }
@@ -24,7 +24,7 @@
         { label: 'Explore', href: '/explore' },
         { label: 'Mix', href: '/mix' },
         { label: 'Profile', href: '/profile', divBefore: true},
-        { label: 'log-out', href: '/login', logout: true}
+        { label: 'Log-Out', href: '/login', logout: true}
     ];
 
     async function handleLogout() {

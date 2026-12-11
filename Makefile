@@ -27,7 +27,7 @@ $(VENV_STAMP): $(VENV)/pyvenv.cfg $(REQ_FILE)
 	touch $(VENV_STAMP)
 
 .PHONY: all run dev-fw dev-fw-shell clean-fw-containers build-fw-image \
-			runf runfapi runb migrate logs \
+			runf runfapi runb migrate rundb logs \
 			clean-venv clean fclean
 
 all: run
@@ -35,6 +35,8 @@ all: run
 run: migrate
 	@echo "Running Frontend and Backend..."
 	docker compose up -d --build
+	@echo "Loading testing data..."
+	@docker compose exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -X -v ON_ERROR_STOP=1' < mp32/migrations/test_data/test.sql
 
 fw: $(VENV_STAMP)
 	@echo "[Make] Cleaning firmware containers..."
@@ -65,6 +67,15 @@ migrate:
 	docker compose up -d --wait postgres
 	@echo "Applying database migrations..."
 	docker compose exec -T postgres sh /migrations/migration.sh
+
+rundb:
+	@echo "Destroying the database volume..."
+	docker compose down -v
+	@$(MAKE) migrate
+	@echo "Starting the rest of the stack..."
+	docker compose up -d --wait
+	@echo "Loading testing data..."
+	@docker compose exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -X -v ON_ERROR_STOP=1' < mp32/migrations/test_data/test.sql
 
 logs:
 	@echo "Frontend, Backend, PostgreSQL and Nginx logs..."

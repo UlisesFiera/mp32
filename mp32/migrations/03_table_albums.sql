@@ -6,8 +6,7 @@ CREATE TABLE IF NOT EXISTS albums (
     serial_number VARCHAR(100) NOT NULL UNIQUE,
 
     -- Public info
-    user_id BIGINT NOT NULL REFERENCES users(id),
-    names VARCHAR(150) NOT NULL,
+    title VARCHAR(150) NOT NULL,
     cover TEXT,
     creator VARCHAR(150) NOT NULL,
     release_date DATE,
