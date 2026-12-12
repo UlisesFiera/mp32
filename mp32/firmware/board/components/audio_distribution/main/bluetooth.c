@@ -455,7 +455,7 @@ static void	bluetooth_setup(void)
 	esp_bt_controller_config_t	bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
 	esp_bt_pin_type_t 			pin_type;
 	esp_bt_pin_code_t 			pin_code = {'1', '2', '3', '4'};
-	const char					*remote_name = CONFIG_BT_REMOTE_NAME;
+	const char					*remote_name = "MacBook Pro de Ulises"; // or CONFIG_BT_REMOTE_NAME
 	a2dp_stream_config_t		a2dp_config = 
 	{
 		.type = AUDIO_STREAM_WRITER,
