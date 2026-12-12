@@ -398,11 +398,7 @@ static void	event_loop(void)
 		if (msg.source_type == PERIPH_ID_BLUETOOTH && msg.source == (void *)bt_periph) 
 		{
 			if ((msg.cmd == PERIPH_BLUETOOTH_DISCONNECTED) || (msg.cmd == PERIPH_BLUETOOTH_AUDIO_SUSPENDED)) 
-			{
 				ESP_LOGW(TAG, "[ * ] Bluetooth disconnected or suspended");
-				periph_bt_stop(bt_periph);
-				break ;
-			}
 		}
 	}
 }
@@ -535,7 +531,7 @@ static void	init(void)
 
 }
 
-void bluetooth_init(void)
+void	bluetooth_init(void)
 {
 	esp_err_t   err = nvs_flash_init();
 
