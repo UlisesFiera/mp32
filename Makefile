@@ -1,3 +1,5 @@
+.DEFAULT_GOAL	:= all
+
 PYTHON_HOST 	:= $(shell command -v python3.12 2>/dev/null \
 					|| command -v python3 2>/dev/null \
 					|| command -v python  2>/dev/null \
@@ -27,13 +29,13 @@ $(VENV_STAMP): $(VENV)/pyvenv.cfg $(REQ_FILE)
 	touch $(VENV_STAMP)
 
 .PHONY: all run dev-fw dev-fw-shell clean-fw-containers build-fw-image \
-			runf runfapi runb migrate rundb logs \
+			runf runfapi runb migrate rundb logs grafana-check \
 			clean-venv clean fclean
 
 all: run
 
 run: migrate
-	@echo "Running Frontend and Backend..."
+	@echo "Starting SPN32CM infrastructure..."
 	docker compose up -d --build
 	@echo "Loading testing data..."
 	@docker compose exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -X -v ON_ERROR_STOP=1' < mp32/migrations/test_data/test.sql
@@ -63,7 +65,6 @@ runb:
 	@docker compose up -d --build backend
 
 migrate:
-	@echo "Starting PostgreSQL..."
 	docker compose up -d --wait postgres
 	@echo "Applying database migrations..."
 	docker compose exec -T postgres sh /migrations/migration.sh
@@ -78,8 +79,11 @@ rundb:
 	@docker compose exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -X -v ON_ERROR_STOP=1' < mp32/migrations/test_data/test.sql
 
 logs:
-	@echo "Frontend, Backend, PostgreSQL and Nginx logs..."
+	@echo "SPN32CM infrastructure logs..."
 	docker compose logs
+
+grafana-check:
+	@curl -kfsS https://localhost:8443/grafana/api/health
 
 clean-venv:
 	rm -rf $(VENV)
