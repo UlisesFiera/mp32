@@ -35,13 +35,13 @@ SQL
 
 # How to Test if the Login Works
 ```bash
-curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"email":"ada@example.com","password":"secret123"}'
+curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"username":"tester","password":"test1234"}'
 ```
 ```bash
-curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"email":"ada@example.com","password":"incorrecta"}'
+curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"username":"tester","password":"test1234555"}'
 ```
 ```bash
-curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"email":"nadie@example.com","password":"secret123"}'
+curl -k -i -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"username":"testerrrr","password":"test1234"}'
 ```
 
 # How to Test if the Cookie Works with Curl
@@ -83,3 +83,32 @@ curl -k -i -b /tmp/mp32-cookies.txt https://localhost:8443/api/auth
 
 # How to Check the Logs from the Backend
 docker compose logs
+
+# How to Check Notifications
+curl -k -s -b /tmp/mp32-cookies.txt 'https://localhost:8443/api/users?q=ad'
+curl -k -s -b /tmp/mp32-cookies.txt 'https://localhost:8443/api/users'
+
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/friends
+
+curl -k -s -X POST https://localhost:8443/api/users -H 'Content-Type: application/json' -d '{"name":"Linus","username":"linus","email":"linus@example.com","password":"test1234"}'
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/friends -H 'Content-Type: application/json' -d '{"username":"linus"}'
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/friends -H 'Content-Type: application/json' -d '{"username":"ada"}'
+
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -c "SELECT user_id, actor_id, type, payload FROM notifications ORDER BY id"'
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/friends/ada/accept
+
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/notifications
+
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/notifications/1/read -o /dev/null -w '%{http_code}\n'
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/notifications/1/read -o /dev/null -w '%{http_code}\n'
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/notifications/999/read -o /dev/null -w '%{http_code}\n'
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/notifications
+
+# How to Check Messages
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/grace
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/linus
+
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/ada
+
+curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/messages/grace -H 'Content-Type: application/json' -d '{"body":"I will bring the speaker."}'
+curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/grace
