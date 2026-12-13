@@ -201,7 +201,7 @@ static void	event_task(void *arg)
         {
             if (audio_running)
                 ESP_LOGE(TAG, "Audio event error: %s", esp_err_to_name(err));
-            continue 
+            continue ;
         }
         handle_audio_event(&message);
     }
@@ -394,7 +394,7 @@ esp_err_t	audio_distribution_start(void)
     err = start_audio_tasks();
     if (err != ESP_OK)
         goto fail;
-    err = bluetooth_start_audio_sink_discovery(CONFIG_BT_REMOTE_NAME);
+    err = bluetooth_start_audio_sink_discovery("JBL Live 780NC");
     if (err != ESP_OK)
         goto fail;
     ESP_LOGI(TAG, "Audio streaming mode started");

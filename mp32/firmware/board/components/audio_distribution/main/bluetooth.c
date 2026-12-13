@@ -208,7 +208,7 @@ static esp_err_t	configure_bluetooth_names(void)
 
 static esp_err_t	start_bluetooth_peripheral(void)
 {
-	return esp_periph_start(peripheral_set, bluetooth_peripheral);
+	return (esp_periph_start(peripheral_set, bluetooth_peripheral));
 }
 
 esp_err_t	bluetooth_init(void)
@@ -334,7 +334,6 @@ static esp_err_t	disable_controller(void)
 		if (err == ESP_OK)
 			controller_initialized = false;
 	}
-
 	return (err);
 }
 
