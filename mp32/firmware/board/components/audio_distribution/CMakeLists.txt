@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main/bluetooth.c"
+    SRCS "main/audio_distribution.c" "main/bluetooth.c"
     INCLUDE_DIRS "main"
     REQUIRES
         bt
@@ -16,6 +16,5 @@ idf_component_register(
         esp_driver_sdspi
         fatfs
         sdmmc
-        card
         bluetooth_service
 )
