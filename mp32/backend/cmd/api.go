@@ -35,10 +35,20 @@ func (app *app) mount() http.Handler {
 	router.Get("/health", app.healthHandler)
 	router.Get("/db-health", app.dbHealthHandler)
 	router.Post("/users", app.createUserHandler)
+	router.Get("/users", app.searchUsersHandler)
 	router.Post("/login", app.loginHandler)
 	router.Get("/auth", app.authHandler)
 	router.Post("/logout", app.logoutHandler)
 	router.Get("/collection", app.collectionHandler)
+	router.Get("/friends", app.listFriendsHandler)
+	router.Post("/friends", app.requestFriendHandler)
+	router.Post("/friends/{username}/accept", app.acceptFriendHandler)
+	router.Delete("/friends/{username}", app.deleteFriendHandler)
+	router.Get("/notifications", app.listNotificationsHandler)
+	router.Post("/notifications/{id}/read", app.readNotificationHandler)
+	router.Get("/messages/{username}", app.conversationHandler)
+	router.Post("/messages/{username}", app.sendMessageHandler)
+	router.Post("/messages/{username}/read", app.readConversationHandler)
 	return router
 }
 

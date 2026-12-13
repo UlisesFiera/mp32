@@ -138,3 +138,62 @@ func (app *app) createUser(ctx context.Context, p createUserParams) (userRespons
 	}
 	return u, nil
 }
+
+// userPublic is what one user may see about another user.
+type userPublic struct {
+	Username   string `json:"username"`
+	Name       string `json:"name"`
+	Friendship string `json:"friendship"`
+}
+
+func (app *app) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
+	me, err := app.currentUser(r)
+	if err != nil {
+		writeAuthFailure(w, err)
+		return
+	}
+
+	// An empty query lists everyone, which is what an empty explore page shows.
+	q := "%" + strings.TrimSpace(r.URL.Query().Get("q")) + "%"
+
+	rows, err := app.db.Query(r.Context(),
+		`SELECT u.username, u.name,
+		        CASE
+		            WHEN f.status IS NULL THEN 'none'
+		            WHEN f.status = 'pending' AND f.requested_by = $1 THEN 'pending_out'
+		            WHEN f.status = 'pending' THEN 'pending_in'
+		            ELSE f.status
+		        END AS friendship
+		 FROM users u
+		 LEFT JOIN friendships f
+		        ON f.user_a = LEAST(u.id, $1)
+		       AND f.user_b = GREATEST(u.id, $1)
+		 WHERE u.id <> $1
+		   AND (u.username ILIKE $2 OR u.name ILIKE $2)
+		 ORDER BY u.username
+		 LIMIT 20`,
+		me.ID, q,
+	)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not search users")
+		return
+	}
+	defer rows.Close()
+
+	users := []userPublic{}
+	for rows.Next() {
+		var u userPublic
+		if err := rows.Scan(&u.Username, &u.Name, &u.Friendship); err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "could not search users")
+			return
+		}
+
+		users = append(users, u)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not search users")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"users": users})
+}
