@@ -3,6 +3,13 @@
  
 # include <string.h>
 # include <inttypes.h>
+# include <stdbool.h>
+
+# include "esp_bt.h"
+# include "esp_bt_main.h"
+# include "esp_gap_ble_api.h"
+# include "esp_a2dp_api.h"
+# include "esp_idf_version.h"
 # include "esp_log.h"
 # include "esp_peripherals.h"
 # include "esp_gap_bt_api.h"
@@ -21,7 +28,7 @@
 # include "driver/sdmmc_host.h"
 # include "driver/sdspi_host.h"
 # include "driver/spi_common.h"
- 
+
 # include "freertos/FreeRTOS.h"
 # include "freertos/task.h"
 # include "freertos/semphr.h"
@@ -30,6 +37,11 @@
 # include "sdcard_list.h"
 # include "sdcard_scan.h"
  
-void    bluetooth_init(void);
+esp_err_t	bluetooth_init(void);
+esp_err_t	bluetooth_start_audio_sink_discovery(const char *remote_name);
+void		bluetooth_disconnect_audio_sink(void);
+esp_err_t	bluetooth_deinit(void);
+esp_err_t	audio_distribution_start(void);
+void		audio_distribution_stop(void);
 
 #endif

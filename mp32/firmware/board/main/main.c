@@ -4,5 +4,8 @@
 void    app_main(void)
 {
     mount_sd_card();
-    bluetooth_init();
+    ESP_ERROR_CHECK(bluetooth_init());
+    ESP_ERROR_CHECK(audio_distribution_start());
+    // audio_distribution_stop();
+    // bluetooth_deinit()
 }
