@@ -1,8 +1,8 @@
 idf_component_register(
     SRCS
-        "album_register.c"
-        "gatt_server.c"
-        "metadata.c"
+        "main/album_register.c"
+        "main/gatt_server.c"
+        "main/metadata.c"
 
     INCLUDE_DIRS
         "main"
