@@ -85,6 +85,14 @@ logs:
 grafana-check:
 	@curl -kfsS https://localhost:8443/grafana/api/health
 
+# Rewrite go.mod and go.sum from the imports found in the source.
+tidy:
+	docker compose run --rm --no-deps backend go mod tidy
+
+# Fail if go.mod or go.sum are not tidy (useful in CI).
+tidy-check:
+	docker compose run --rm --no-deps backend go mod tidy -diff
+
 clean-venv:
 	rm -rf $(VENV)
 
