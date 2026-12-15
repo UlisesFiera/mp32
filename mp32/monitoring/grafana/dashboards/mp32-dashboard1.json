@@ -36,7 +36,7 @@
     },
     {
       "datasource": {
-        "uid": "dg6ulttbavhfkd"
+        "uid": "mp32-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -115,7 +115,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg6ulttbavhfkd"
+        "uid": "mp32-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -195,7 +195,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg6ulttbavhfkd"
+        "uid": "mp32-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -289,7 +289,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg6ulttbavhfkd"
+        "uid": "mp32-prometheus"
       },
       "description": "Memory usage of Go backend",
       "fieldConfig": {
@@ -373,7 +373,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg6ulttbavhfkd"
+            "uid": "mp32-prometheus"
           },
           "editorMode": "code",
           "expr": "process_resident_memory_bytes{job=\"backend\"} / 1024 / 1024",
@@ -388,7 +388,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg6ulttbavhfkd"
+        "uid": "mp32-prometheus"
       },
       "fieldConfig": {
         "defaults": {
