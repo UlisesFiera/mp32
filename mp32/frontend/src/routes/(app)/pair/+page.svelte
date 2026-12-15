@@ -1,59 +1,62 @@
+
 <svelte:head>
-	<title>Pair | mp32</title>
+	<title>Pair</title>
 </svelte:head>
 
 <script lang="ts">
-	let device: BluetoothDevice | undefined;
-	let metadata = '';
 	let status = 'Not connected';
+	let metadata = '';
 	let error = '';
 
 	const SERVICE_UUID = 0x00FF;
 	const CHARACTERISTIC_UUID = 0xFF01;
 
-	async function connect() {
-		error = '';
-		metadata = '';
+	
+    async function connect() {
+        error = '';
+        metadata = '';
 
-		try {
-			if (!navigator.bluetooth) {
-				throw new Error('Web Bluetooth is not supported by this browser.');
-			}
+        try {
+            status = 'Selecting device';
 
-			status = 'Searching for MP32...';
-
-            device = await navigator.bluetooth.requestDevice({
-                acceptAllDevices: true,
-                optionalServices: [SERVICE_UUID]
+            const device = await navigator.bluetooth.requestDevice({
+                filters: [{ services: [SERVICE_UUID] }]
             });
 
-			status = 'Connecting...';
+            status = 'Connecting';
 
-			const server = await device.gatt?.connect();
+            const server = await device.gatt?.connect();
 
-			if (!server) {
-				throw new Error('Could not connect to GATT server.');
-			}
+            if (!server)
+                throw new Error('GATT connection failed');
 
-			status = 'Connected';
+            status = 'Discovering service';
 
-			const service = await server.getPrimaryService(SERVICE_UUID);
-			const characteristic = await service.getCharacteristic(
-				CHARACTERISTIC_UUID
-			);
+            const service = await server.getPrimaryService(SERVICE_UUID);
 
-			const value = await characteristic.readValue();
-			const decoder = new TextDecoder();
+            status = 'Discovering characteristic';
 
-			metadata = decoder.decode(value);
-			metadata = JSON.stringify(JSON.parse(metadata), null, 2);
+            const characteristic = await service.getCharacteristic(
+                CHARACTERISTIC_UUID
+            );
 
-			status = 'Metadata received';
-		} catch (err) {
-			status = 'Connection failed';
-			error = err instanceof Error ? err.message : String(err);
-		}
-	}
+            status = 'Reading metadata';
+
+            const value = await characteristic.readValue();
+
+            console.log('Raw BLE response:', value);
+            console.log('Decoded metadata:', new TextDecoder().decode(value));
+
+            metadata = ne wTextDecoder().decode(value);
+
+            status = 'Metadata received';
+        } catch (err) {
+            status = 'Failed';
+            error = err instanceof Error ? err.message : String(err);
+            console.error(err);
+        }
+    }
+
 </script>
 
 <section class="mx-auto w-full max-w-5xl">
@@ -63,14 +66,13 @@
 		Connect to MP32
 	</button>
 
-	<p>{status}</p>
+	<p>Status: {status}</p>
 
 	{#if error}
-		<p>{error}</p>
+		<p>Error: {error}</p>
 	{/if}
 
 	{#if metadata}
-		<h2>Received metadata</h2>
 		<pre>{metadata}</pre>
 	{/if}
 </section>

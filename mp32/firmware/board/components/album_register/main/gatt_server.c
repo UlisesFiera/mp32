@@ -19,13 +19,21 @@ static uint16_t				connection_id;
 static bool					client_connected;
 static uint16_t				client_mtu = 23;
 
+static uint8_t	service_uuid[16] =
+{
+	0xFB, 0x34, 0x9B, 0x5F,
+	0x80, 0x00, 0x00, 0x80,
+	0x00, 0x10, 0x00, 0x00,
+	0xFF, 0x00, 0x00, 0x00
+};
+
 static esp_ble_adv_data_t	advertising_data =
 {
 	.set_scan_rsp = false,
 	.include_name = true,
 	.include_txpower = true,
-	.service_uuid_len = 0,
-	.p_service_uuid = NULL,
+	.service_uuid_len = sizeof(service_uuid),
+	.p_service_uuid = service_uuid,
 	.flag = ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT
 };
 
