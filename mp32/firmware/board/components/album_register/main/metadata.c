@@ -21,11 +21,13 @@ esp_err_t   metadata_set(const char *json)
         return (ESP_ERR_NO_MEM);
     free(current_metadata);
     current_metadata = new_metadata;
-    ESP_LOGI(TAG, "Metadata updated");
+    ESP_LOGI(TAG, "Metadata updated: %s", current_metadata);
     return (ESP_OK);
 }
 
 const char  *metadata_get(void)
 {
+    ESP_LOGI(TAG, "Returning metadata: %s",
+        current_metadata ? current_metadata : "NULL");
     return (current_metadata);
 }

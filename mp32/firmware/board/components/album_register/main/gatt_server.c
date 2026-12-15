@@ -24,8 +24,8 @@ static esp_ble_adv_data_t	advertising_data =
 	.set_scan_rsp = false,
 	.include_name = true,
 	.include_txpower = true,
-	.service_uuid_len = sizeof(uint16_t),
-	.p_service_uuid = (uint8_t[]){0xFF, 0x00},
+	.service_uuid_len = 0,
+	.p_service_uuid = NULL,
 	.flag = ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT
 };
 
@@ -86,7 +86,15 @@ static void	gap_callback(esp_gap_ble_cb_event_t event,
 
 static esp_err_t	register_gap_callback(void)
 {
-	return (esp_ble_gap_register_callback(gap_callback));
+	esp_err_t	err;
+
+	err = esp_ble_gap_register_callback(gap_callback);
+	if (err != ESP_OK)
+		ESP_LOGE(TAG, "Failed to register GAP callback: %s",
+			esp_err_to_name(err));
+	else
+		ESP_LOGI(TAG, "GAP callback registered");
+	return (err);
 }
 
 static void	handle_metadata_read(esp_gatt_if_t gatts_if,
@@ -102,21 +110,21 @@ static void	handle_metadata_read(esp_gatt_if_t gatts_if,
 
 	if (deinitializing)
 	{
-		ESP_LOGW(TAG, "Ignoring read request during deinitialization");
+		ESP_LOGE(TAG, "Ignoring read request during deinitialization");
 		esp_ble_gatts_send_response(gatts_if, param->read.conn_id,
 			param->read.trans_id, ESP_GATT_ERR_UNLIKELY, NULL);
 		return ;
 	}
 	if (param->read.handle != char_handle)
 	{
-		ESP_LOGW(TAG, "Read request for unknown handle");
+		ESP_LOGE(TAG, "Read request for unknown handle");
 		esp_ble_gatts_send_response(gatts_if, param->read.conn_id,
 			param->read.trans_id, ESP_GATT_INVALID_HANDLE, NULL);
 		return ;
 	}
 	if (!client_connected || param->read.conn_id != connection_id)
 	{
-		ESP_LOGW(TAG, "Read request from unknown connection");
+		ESP_LOGE(TAG, "Read request from unknown connection");
 		esp_ble_gatts_send_response(gatts_if, param->read.conn_id,
 			param->read.trans_id, ESP_GATT_ERR_UNLIKELY, NULL);
 		return ;
@@ -124,7 +132,7 @@ static void	handle_metadata_read(esp_gatt_if_t gatts_if,
 	metadata = metadata_get();
 	if (metadata == NULL)
 	{
-		ESP_LOGW(TAG, "No metadata available");
+		ESP_LOGE(TAG, "No metadata available");
 		esp_ble_gatts_send_response(gatts_if, param->read.conn_id,
 			param->read.trans_id, ESP_GATT_ERR_UNLIKELY, NULL);
 		return ;
@@ -132,7 +140,7 @@ static void	handle_metadata_read(esp_gatt_if_t gatts_if,
 	metadata_length = strlen(metadata);
 	if (param->read.offset > metadata_length)
 	{
-		ESP_LOGW(TAG, "Invalid metadata read offset: %d",
+		ESP_LOGE(TAG, "Invalid metadata read offset: %d",
 			param->read.offset);
 		esp_ble_gatts_send_response(gatts_if, param->read.conn_id,
 			param->read.trans_id, ESP_GATT_INVALID_OFFSET, NULL);
@@ -140,7 +148,7 @@ static void	handle_metadata_read(esp_gatt_if_t gatts_if,
 	}
 	if (metadata_length == 0)
 	{
-		ESP_LOGW(TAG, "Metadata is empty");
+		ESP_LOGE(TAG, "Metadata is empty");
 		response.attr_value.handle = param->read.handle;
 		response.attr_value.offset = 0;
 		response.attr_value.len = 0;
@@ -352,7 +360,14 @@ static esp_err_t	register_gatts_callback(void)
 
 static esp_err_t	request_mtu_exchange(void)
 {
-	return (esp_ble_gatt_set_local_mtu(517));
+	esp_err_t	err;
+
+	err = esp_ble_gatt_set_local_mtu(517);
+	if (err != ESP_OK)
+		ESP_LOGE(TAG, "Failed to set local MTU: %s", esp_err_to_name(err));
+	else
+		ESP_LOGI(TAG, "Local MTU configured: 517");
+	return (err);
 }
 
 esp_err_t	gatt_server_init(void)

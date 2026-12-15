@@ -8,6 +8,7 @@ esp_err_t	album_register_init(void)
 
 	ESP_LOGI(TAG, "Initializing album registration service");
 	err = metadata_init();
+	ESP_ERROR_CHECK(metadata_set("{\"device\":\"MP32\"}"));
 	if (err != ESP_OK) 
 	{
 		ESP_LOGE(TAG, "Metadata initialization failed");
