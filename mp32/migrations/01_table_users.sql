@@ -4,5 +4,6 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'enterprise', 'root')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -22,7 +22,7 @@ type notificationEntry struct {
 }
 
 func (app *app) listNotificationsHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -93,7 +93,7 @@ func (app *app) listNotificationsHandler(w http.ResponseWriter, r *http.Request)
 }
 
 func (app *app) readNotificationHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return

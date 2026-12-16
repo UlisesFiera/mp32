@@ -22,6 +22,9 @@ services:
       - "9091"
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      ROOT_USERNAME: ${ROOT_USERNAME:?ROOT_USERNAME is required}
+      ROOT_EMAIL: ${ROOT_EMAIL:?ROOT_EMAIL is required}
+      ROOT_PASSWORD: ${ROOT_PASSWORD:?ROOT_PASSWORD is required}
     depends_on:
       postgres:
         condition: service_healthy

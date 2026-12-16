@@ -112,3 +112,10 @@ curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/ada
 
 curl -k -s -b /tmp/mp32-cookies.txt -X POST https://localhost:8443/api/messages/grace -H 'Content-Type: application/json' -d '{"body":"I will bring the speaker."}'
 curl -k -s -b /tmp/mp32-cookies.txt https://localhost:8443/api/messages/grace
+
+
+# How to Test User Priviledges
+curl -k -s -o /dev/null -w 'root create:%{http_code}\n' -b /tmp/root-cookies.txt -X POST https://localhost:8443/api/admin/users -H 'Content-Type: application/json' -d '{"name":"Store","username":"store","email":"store@example.com","password":"test1234","role":"enterprise"}'
+curl -k -s -c /tmp/store-cookies.txt -o /dev/null -w 'store login:%{http_code}\n' -X POST https://localhost:8443/api/login -H 'Content-Type: application/json' -d '{"username":"store","password":"test1234"}'
+curl -k -s -b /tmp/store-cookies.txt -o /dev/null -w 'store collection:%{http_code}\n' https://localhost:8443/api/collection
+curl -k -s -b /tmp/store-cookies.txt -o /dev/null -w 'store admin:%{http_code}\n' -X POST https://localhost:8443/api/admin/users -H 'Content-Type: application/json' -d '{"name":"X","username":"x","email":"x@example.com","password":"test1234","role":"root"}'
