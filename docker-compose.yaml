@@ -12,14 +12,19 @@ services:
     networks:
       - proxy_network
     restart: unless-stopped
+  
   backend:
     build:
       context: ./mp32/backend
       dockerfile: Dockerfile
     expose:
       - "8080"
+      - "9091"
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      ROOT_USERNAME: ${ROOT_USERNAME:?ROOT_USERNAME is required}
+      ROOT_EMAIL: ${ROOT_EMAIL:?ROOT_EMAIL is required}
+      ROOT_PASSWORD: ${ROOT_PASSWORD:?ROOT_PASSWORD is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,7 +35,9 @@ services:
     networks:
       - proxy_network
       - database_network
+      - monitoring_network
     restart:  unless-stopped
+  
   postgres:
     image: postgres:17
     environment:
@@ -51,6 +58,7 @@ services:
     networks:
       - database_network
     restart: unless-stopped
+  
   nginx:
     build:
       context: ./mp32/nginx
@@ -62,7 +70,55 @@ services:
     depends_on:
       - frontend
       - backend
+      - grafana
     networks:
+      - proxy_network
+    restart: unless-stopped
+  
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    expose:
+      - "9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - ./mp32/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--storage.tsdb.retention.size=1GB"
+      - "--web.listen-address=:9090"
+    networks:
+      - monitoring_network
+    restart: unless-stopped
+  
+  grafana:
+    image: grafana/grafana:12.3.0
+    expose:
+      - "3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER is required}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_SERVER_ROOT_URL: https://localhost:8443/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_COOKIE_SECURE: "true"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./mp32/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./mp32/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      - monitoring_network
       - proxy_network
     restart: unless-stopped
 
@@ -72,6 +128,9 @@ networks:
   database_network:
     driver: bridge
     internal: true
+  monitoring_network:
+    driver: bridge
+    internal: true
 
 volumes:
   frontend_node_modules:
@@ -79,3 +138,5 @@ volumes:
   backend_go_cache:
   postgres_data:
   nginx_certs:
+  prometheus_data:
+  grafana_data:

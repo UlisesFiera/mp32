@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => {
-    redirect(307, '/login');
+export const load: PageServerLoad = ({ cookies }) => {
+    const session = cookies.get('session');
+    redirect(307, session ? '/home' : '/login');
 };
