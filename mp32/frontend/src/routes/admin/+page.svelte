@@ -30,6 +30,7 @@
     let users = $state<UserRecord[]>([]);
     let usersLoading = $state(false);
     let usersError = $state('');
+    let deletingUserID = $state<number | null>(null);
 
     onMount(async () => {
         const res = await fetch('/api/auth');
@@ -82,6 +83,33 @@
         await loadUsers();
     }
 
+    async function handleLogout() {
+        await fetch('/api/logout', { method: 'POST' });
+        await goto('/login');
+    }
+
+    async function deleteUser(user: UserRecord) {
+        if (deletingUserID !== null) return;
+        if (!window.confirm(`Delete ${user.name} (@${user.username})? This cannot be undone.`)) return;
+
+        deletingUserID = user.id;
+        usersError = '';
+        try {
+            const res = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE' });
+            if (!res.ok) {
+                const payload = await res.json() as { error?: { message?: string } };
+                throw new Error(payload.error?.message ?? `Request failed (${res.status})`);
+            }
+
+            users = users.filter((listedUser) => listedUser.id !== user.id);
+        } catch (err) {
+            console.error('Admin user deletion failed:', err);
+            usersError = err instanceof Error ? err.message : 'Could not delete user.';
+        } finally {
+            deletingUserID = null;
+        }
+    }
+
     async function handleSubmit(event: SubmitEvent, panel: RolePanel) {
         event.preventDefault();
         if (submittingRole !== null) return;
@@ -127,7 +155,12 @@
 <svelte:head><title>Admin | mp32</title></svelte:head>
 
 <section class="mx-auto w-full max-w-6xl text-surface-100">
-    <h1 class="text-2xl font-semibold">Admin</h1>
+    <Panel>
+        <div class="flex w-[min(80vw,64rem)] items-center justify-between gap-4">
+            <h1 class="text-2xl font-semibold">Admin</h1>
+            <Button onclick={handleLogout}><span>Log out</span></Button>
+        </div>
+    </Panel>
     <h2 class="mt-6 text-lg font-medium">Create users</h2>
 
     <div class="mt-4 flex flex-wrap items-start gap-4">
@@ -159,15 +192,16 @@
                         <p class="text-xs opacity-60">Password must be at least 8 characters.</p>
                     </fieldset>
 
-                    {#if errors[panel.role]}
-                        <p class="text-xs text-red-400" role="alert">{errors[panel.role]}</p>
-                    {/if}
-                    {#if successes[panel.role]}
-                        <p class="text-xs text-green-400" role="status">{successes[panel.role]}</p>
-                    {/if}
+                    <div class="h-12 overflow-y-auto" aria-live="polite">
+                        {#if errors[panel.role]}
+                            <p class="text-xs text-red-400" role="alert">{errors[panel.role]}</p>
+                        {:else if successes[panel.role]}
+                            <p class="text-xs text-green-400" role="status">{successes[panel.role]}</p>
+                        {/if}
+                    </div>
 
                     <Button type="submit">
-                        <span>{submittingRole === panel.role ? 'Creating...' : 'Create user'}</span>
+                        <span>Create user</span>
                     </Button>
                 </form>
             </Panel>
@@ -180,7 +214,7 @@
 
             <div class="flex flex-wrap gap-2" role="tablist" aria-label="User roles">
                 {#each panels as panel (panel.role)}
-                    <button
+                    <Button
                         id={`tab-${panel.role}`}
                         type="button"
                         role="tab"
@@ -193,7 +227,7 @@
                         }`}
                         onclick={() => selectRole(panel.role)}>
                         {panel.title}
-                    </button>
+                    </Button>
                 {/each}
             </div>
 
@@ -227,6 +261,7 @@
                                     <th class="p-3">Email</th>
                                     <th class="p-3">Role</th>
                                     <th class="p-3">Created</th>
+                                    <th class="p-3">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -238,10 +273,19 @@
                                         <td class="p-3">{user.email}</td>
                                         <td class="p-3">{user.role}</td>
                                         <td class="p-3">{new Date(user.created_at).toLocaleString()}</td>
+                                        <td class="p-3">
+                                            <Button
+                                                type="button"
+                                                class="rounded-xs bg-red-700 px-3 py-1 text-surface-100 disabled:opacity-50"
+                                                disabled={deletingUserID !== null}
+                                                onclick={() => deleteUser(user)}>
+                                                {deletingUserID === user.id ? 'Deleting...' : 'Delete'}
+                                            </Button>
+                                        </td>
                                     </tr>
                                 {:else}
                                     <tr>
-                                        <td class="p-3 opacity-60" colspan="6">No users found.</td>
+                                        <td class="p-3 opacity-60" colspan="7">No users found.</td>
                                     </tr>
                                 {/each}
                             </tbody>

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -74,6 +75,37 @@ func (app *app) adminListUsersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{"users": users})
+}
+
+func (app *app) adminDeleteUserHandler(w http.ResponseWriter, r *http.Request) {
+	currentUser, err := app.rootUser(r)
+	if err != nil {
+		writeAuthFailure(w, err)
+		return
+	}
+
+	userID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || userID < 1 {
+		writeError(w, http.StatusBadRequest, "validation_error", "user id must be a positive integer")
+		return
+	}
+	if userID == currentUser.ID {
+		writeError(w, http.StatusForbidden, "forbidden", "you cannot delete your own account")
+		return
+	}
+
+	result, err := app.db.Exec(r.Context(), `DELETE FROM users WHERE id = $1`, userID)
+	if err != nil {
+		log.Printf("admin delete user failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not delete user")
+		return
+	}
+	if result.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "user_not_found", "no user with that id")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (app *app) adminCreateUserHandler(w http.ResponseWriter, r *http.Request) {
