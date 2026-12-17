@@ -19,7 +19,7 @@ static uint16_t				connection_id;
 static bool					client_connected;
 static uint16_t				client_mtu = 23;
 
-static uint8_t	service_uuid[16] =
+static uint8_t				service_uuid[16] =
 {
 	0xFB, 0x34, 0x9B, 0x5F,
 	0x80, 0x00, 0x00, 0x80,
@@ -37,7 +37,7 @@ static esp_ble_adv_data_t	advertising_data =
 	.flag = ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT
 };
 
-static esp_ble_adv_params_t advertising_parameters =
+static esp_ble_adv_params_t	advertising_parameters =
 {
 	.adv_int_min = 0x20,
 	.adv_int_max = 0x40,
