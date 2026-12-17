@@ -1,4 +1,3 @@
-
 <svelte:head>
 	<title>Pair</title>
 </svelte:head>
@@ -13,9 +12,9 @@
 		record_label: string;
 	}
 
-	let status = 'Not connected';
-	let album: AlbumMetadata | null = null;
-	let error = '';
+	let status = $state('Not connected');
+	let album: AlbumMetadata | null = $state(null);
+	let error = $state('');
 
 	const SERVICE_UUID = 0x00FF;
 	const CHARACTERISTIC_UUID = 0xFF01;
