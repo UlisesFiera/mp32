@@ -128,17 +128,7 @@ int	connect(void)
 
 void	usb_controller(void)
 {
-	ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 1024, 0, 0, NULL, 0));
-	log_capacity();
-	if (mount_card())
-		return ;
-	if (test_card())
-		return;
-	ESP_LOGI(TAG, "SD mounting and USB testing ready.");
-
-	//	Monitor shuts down and 3rd party apps take over the USB communication, 
-	//	No LOGS from here onwards. 
-
+	ESP_LOGI(TAG, "Stop monitor");
 	while (1)
 	{
 		while (connect() == 1)

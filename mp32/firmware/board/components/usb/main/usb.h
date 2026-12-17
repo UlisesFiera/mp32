@@ -62,4 +62,6 @@ char	*get_filename(char *path, char *message);
 char	*serialize_response(t_response *response);
 int     parse_request(const char *buffer, t_request *request);
 
+void	usb_controller(void);
+
 #endif
