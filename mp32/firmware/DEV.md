@@ -91,3 +91,6 @@ We have 3 types of messages:
   "data": "song1.mp3"
 }
 ```
+
+**Notes**
+For now, the board looks for a specific device over bluetooth. The name can be set in CONFIG_BT_REMOTE_NAME.

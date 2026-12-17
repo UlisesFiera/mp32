@@ -2,7 +2,7 @@ import subprocess
 import os
 
 PORT = os.environ.get("ESPPORT")
-serial = "SD mounting and USB testing ready."
+serial = "Stop monitor"
 
 process = subprocess.Popen(
     ["idf.py", "-p", PORT, "monitor"],
