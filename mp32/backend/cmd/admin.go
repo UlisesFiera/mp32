@@ -21,6 +21,61 @@ type adminCreateUserRequest struct {
 	Role     string `json:"role"`
 }
 
+func (app *app) adminListUsersHandler(w http.ResponseWriter, r *http.Request) {
+	if _, err := app.rootUser(r); err != nil {
+		writeAuthFailure(w, err)
+		return
+	}
+
+	role := r.URL.Query().Get("role")
+	switch role {
+	case roleUser, roleEnterprise, roleRoot:
+	default:
+		writeError(w, http.StatusBadRequest, "validation_error", "role must be user, enterprise or root")
+		return
+	}
+
+	name := strings.TrimSpace(r.URL.Query().Get("q"))
+	rows, err := app.db.Query(r.Context(),
+		`SELECT id, name, username, email, role, created_at
+		 FROM users
+		 WHERE role = $1 AND name ILIKE '%' || $2 || '%'
+		 ORDER BY name, username`,
+		role, name,
+	)
+	if err != nil {
+		log.Printf("admin list users query failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+		return
+	}
+	defer rows.Close()
+
+	users := []userResponse{}
+	for rows.Next() {
+		var user userResponse
+		if err := rows.Scan(
+			&user.ID,
+			&user.Name,
+			&user.Username,
+			&user.Email,
+			&user.Role,
+			&user.CreatedAt,
+		); err != nil {
+			log.Printf("admin list users scan failed: %v", err)
+			writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+			return
+		}
+		users = append(users, user)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("admin list users rows failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"users": users})
+}
+
 func (app *app) adminCreateUserHandler(w http.ResponseWriter, r *http.Request) {
 	if _, err := app.rootUser(r); err != nil {
 		writeAuthFailure(w, err)

@@ -37,6 +37,7 @@ func (app *app) mount() http.Handler {
 	router.Post("/users", app.createUserHandler)
 	router.Get("/users", app.searchUsersHandler)
 	router.Post("/admin/users", app.adminCreateUserHandler)
+	router.Get("/admin/users", app.adminListUsersHandler)
 	router.Delete("/admin/users/{username}/albums/{serial}", app.adminRemoveAlbumHandler)
 	router.Delete("/admin/users/{username}/friends/{friend}", app.adminRemoveFriendHandler)
 	router.Post("/albums", app.createAlbumHandler)
