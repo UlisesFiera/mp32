@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -19,6 +20,92 @@ type adminCreateUserRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
+}
+
+func (app *app) adminListUsersHandler(w http.ResponseWriter, r *http.Request) {
+	if _, err := app.rootUser(r); err != nil {
+		writeAuthFailure(w, err)
+		return
+	}
+
+	role := r.URL.Query().Get("role")
+	switch role {
+	case roleUser, roleEnterprise, roleRoot:
+	default:
+		writeError(w, http.StatusBadRequest, "validation_error", "role must be user, enterprise or root")
+		return
+	}
+
+	name := strings.TrimSpace(r.URL.Query().Get("q"))
+	rows, err := app.db.Query(r.Context(),
+		`SELECT id, name, username, email, role, created_at
+		 FROM users
+		 WHERE role = $1 AND name ILIKE '%' || $2 || '%'
+		 ORDER BY name, username`,
+		role, name,
+	)
+	if err != nil {
+		log.Printf("admin list users query failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+		return
+	}
+	defer rows.Close()
+
+	users := []userResponse{}
+	for rows.Next() {
+		var user userResponse
+		if err := rows.Scan(
+			&user.ID,
+			&user.Name,
+			&user.Username,
+			&user.Email,
+			&user.Role,
+			&user.CreatedAt,
+		); err != nil {
+			log.Printf("admin list users scan failed: %v", err)
+			writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+			return
+		}
+		users = append(users, user)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("admin list users rows failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not list users")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"users": users})
+}
+
+func (app *app) adminDeleteUserHandler(w http.ResponseWriter, r *http.Request) {
+	currentUser, err := app.rootUser(r)
+	if err != nil {
+		writeAuthFailure(w, err)
+		return
+	}
+
+	userID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || userID < 1 {
+		writeError(w, http.StatusBadRequest, "validation_error", "user id must be a positive integer")
+		return
+	}
+	if userID == currentUser.ID {
+		writeError(w, http.StatusForbidden, "forbidden", "you cannot delete your own account")
+		return
+	}
+
+	result, err := app.db.Exec(r.Context(), `DELETE FROM users WHERE id = $1`, userID)
+	if err != nil {
+		log.Printf("admin delete user failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not delete user")
+		return
+	}
+	if result.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "user_not_found", "no user with that id")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (app *app) adminCreateUserHandler(w http.ResponseWriter, r *http.Request) {
