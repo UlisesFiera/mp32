@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 0,
+  "id": 3,
   "links": [],
   "panels": [
     {
@@ -189,7 +189,7 @@
           "refId": "A"
         }
       ],
-      "title": "Promethesu Status",
+      "title": "Prometheus Status",
       "type": "stat"
     },
     {
@@ -488,7 +488,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "First dashboard",
+  "title": "SPN-32CM Monitoring",
   "uid": "jopb6kw",
-  "version": 11
+  "version": 2
 }
