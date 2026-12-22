@@ -22,7 +22,7 @@ type albumResponse struct {
 }
 
 func (app *app) collectionHandler(w http.ResponseWriter, r *http.Request) {
-	user, err := app.currentUser(r)
+	user, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return

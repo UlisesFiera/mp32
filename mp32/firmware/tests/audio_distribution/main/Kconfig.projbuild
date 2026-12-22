@@ -1,0 +1,16 @@
+menu "MP32 A2DP Source Configuration"
+
+config BT_REMOTE_NAME
+    string "BT remote device (sink) name"
+    default "Sink_Device"
+    help
+        Bluetooth Classic device name of the A2DP sink the ESP32 will
+        discover and connect to.
+
+config MP3_FILE_URI
+    string "MP3 file URI on the SD card"
+    default "/sdcard/test.mp3"
+    help
+        VFS path of the MP3 file to stream, e.g. /sdcard/0001.mp3.
+
+endmenu

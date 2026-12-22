@@ -23,7 +23,7 @@ type messageEntry struct {
 }
 
 func (app *app) conversationHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -119,7 +119,7 @@ type sendMessageBody struct {
 }
 
 func (app *app) sendMessageHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -195,7 +195,7 @@ func (app *app) sendMessageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) readConversationHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return

@@ -25,7 +25,11 @@
         });
 
         if (res.status === 200) {
-            await goto('/home');
+            const user = await res.json() as { role: string };
+            const destination = user.role === 'root'
+                ? '/admin'
+                : user.role === 'enterprise' ? '/enterprise' : '/home';
+            await goto(destination);
             return;
         }
 

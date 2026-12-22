@@ -21,11 +21,12 @@ type createUserRequest struct {
 }
 
 type userResponse struct {
-	ID			int64		`json:"id"`
-	Name		string		`json:"name"`
-	Username	string		`json:"username"`
-	Email		string		`json:"email"`
-	CreatedAt	time.Time	`json:"created_at"`
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	Username  string    `json:"username"`
+	Email     string    `json:"email"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type createUserParams struct {
@@ -33,6 +34,7 @@ type createUserParams struct {
 	username     string
 	email        string
 	passwordHash string
+	role         string
 }
 
 func validateNewUser(req *createUserRequest) string {
@@ -93,6 +95,7 @@ func (app *app) createUserHandler(w http.ResponseWriter, r *http.Request) {
 		username:     req.Username,
 		email:        req.Email,
 		passwordHash: string(hash),
+		role:         roleUser,
 	})
 
 	if err != nil {
@@ -117,13 +120,13 @@ var (
 
 func (app *app) createUser(ctx context.Context, p createUserParams) (userResponse, error) {
 	const query = `
-		INSERT INTO users (name, username, email, password_hash)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, name, username, email, created_at`
+		INSERT INTO users (name, username, email, password_hash, role)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, name, username, email, role, created_at`
 
 	var u userResponse
-	err := app.db.QueryRow(ctx, query, p.name, p.username, p.email, p.passwordHash).
-		Scan(&u.ID, &u.Name, &u.Username, &u.Email, &u.CreatedAt)
+	err := app.db.QueryRow(ctx, query, p.name, p.username, p.email, p.passwordHash, p.role).
+		Scan(&u.ID, &u.Name, &u.Username, &u.Email, &u.Role, &u.CreatedAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -147,7 +150,7 @@ type userPublic struct {
 }
 
 func (app *app) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return

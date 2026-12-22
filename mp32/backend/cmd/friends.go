@@ -18,7 +18,7 @@ type friendEntry struct {
 }
 
 func (app *app) listFriendsHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -84,7 +84,7 @@ type friendRequestBody struct {
 }
 
 func (app *app) requestFriendHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -186,7 +186,7 @@ func (app *app) requestFriendHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) acceptFriendHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return
@@ -298,7 +298,7 @@ func (app *app) acceptFriendHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *app) deleteFriendHandler(w http.ResponseWriter, r *http.Request) {
-	me, err := app.currentUser(r)
+	me, err := app.appUser(r)
 	if err != nil {
 		writeAuthFailure(w, err)
 		return

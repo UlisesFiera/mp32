@@ -45,9 +45,9 @@ func (app *app) loginHandler(w http.ResponseWriter, r *http.Request) {
 		passwordHash string
 	)
 	err := app.db.QueryRow(ctx,
-		"SELECT id, name, username, email, created_at, password_hash FROM users WHERE username = $1",
+		"SELECT id, name, username, email, role, created_at, password_hash FROM users WHERE username = $1",
 		req.Username,
-	).Scan(&u.ID, &u.Name, &u.Username, &u.Email, &u.CreatedAt, &passwordHash)
+	).Scan(&u.ID, &u.Name, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &passwordHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusUnauthorized, "invalid_credentials", "invalid username or password")
