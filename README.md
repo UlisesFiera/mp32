@@ -16,12 +16,14 @@
 - Frontend libraries and framework documentation:
     - https://svelte.dev/docs
     - https://tailwindcss.com/docs
+    
     - https://www.skeleton.dev/docs/svelte/tailwind-components
 
 - Assets and animations:
+    - https://sveltebits.xyz/
+
     - https://www.magnific.com
     - https://www.chartjs.org/
-    - https://sveltebits.xyz/
     - https://fonts.google.com/
     - https://animation-svelte.vercel.app/
     
