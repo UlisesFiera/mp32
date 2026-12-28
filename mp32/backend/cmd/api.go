@@ -66,7 +66,7 @@ func (app *app) healthHandler(
 	r *http.Request,
 ) {
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Server up!"))
+	w.Write([]byte("Server up!\n"))
 }
 
 func (app *app) dbHealthHandler(
@@ -91,7 +91,7 @@ func (app *app) dbHealthHandler(
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("PostgreSQL connection established!"))
+	w.Write([]byte("PostgreSQL connection established!\n"))
 }
 
 func (app *app) run(handler http.Handler) error {
